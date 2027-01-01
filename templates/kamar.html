@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css">
+<style>
+    .dataTables_wrapper .dataTables_filter input {
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.45rem 0.85rem;
+        background-color: #f8fafc;
+        color: #334155;
+        font-size: 0.875rem;
+        outline: none;
+        margin-left: 0.5rem;
+    }
+    .dataTables_wrapper .dataTables_filter input:focus {
+        border-color: #6366f1;
+        background-color: #ffffff;
+    }
+    .dataTables_wrapper .dataTables_length select {
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 0.3rem 0.5rem;
+        background-color: #f8fafc;
+        color: #334155;
+        font-size: 0.875rem;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+        background: #4f46e5 !important;
+        color: #ffffff !important;
+        border: 1px solid #4f46e5 !important;
+        border-radius: 0.5rem;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+        background: #eef2ff !important;
+        color: #4f46e5 !important;
+        border: 1px solid #c7d2fe !important;
+        border-radius: 0.5rem;
+    }
+    table.dataTable.no-footer {
+        border-bottom: 1px solid #f1f5f9;
+    }
+</style>
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-8 grid grid-cols-1 md:grid-cols-12">
+    <div class="md:col-span-4 relative min-h-[170px]">
+        <img src="{{ url_for('static', filename='kamar-kos.jpg') }}" 
+             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80';"
+             alt="Interior Kamar Nia House" 
+             class="w-full h-full object-cover">
+        <span class="absolute top-3 left-3 bg-indigo-600/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow">
+            <i class="fas fa-bed mr-1"></i> Unit Kamar Kos
+        </span>
+    </div>
+    <div class="md:col-span-8 p-6 flex flex-col justify-center">
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-800 mb-1"><i class="fas fa-bed text-indigo-500 mr-2"></i> Manajemen Kamar</h2>
+        <p class="text-slate-500 text-sm mb-3">Kelola master data kamar, tarif sewa bulanan, dan pantau status ketersediaan unit secara terurut.</p>
+        <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <span class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-lg"><i class="fas fa-door-closed mr-1"></i> Total Unit: {{ kamar|length }} Kamar</span>
+            <span class="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-lg"><i class="fas fa-sparkles mr-1"></i> Status: Aktif</span>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 col-span-1 h-fit">
+        <h3 class="text-lg font-bold text-slate-700 mb-4 border-b border-slate-100 pb-3"><i class="fas fa-plus-circle text-indigo-500 mr-1"></i> Tambah Kamar</h3>
+        <form action="{{ url_for('tambah_kamar') }}" method="POST" class="space-y-5">
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-2">Nomor Kamar</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400"><i class="fas fa-hashtag"></i></div>
+                    <input type="text" name="nomor_kamar" required class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-slate-700" placeholder="A01">
+                </div>
+            </div>
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-2">Harga (Bulan)</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">Rp</div>
+                    <input type="number" name="harga" required class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-slate-700" placeholder="500000">
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-200 hover:shadow-indigo-300 hover:-translate-y-0.5 transition-all"><i class="fas fa-save mr-2"></i> Simpan Data</button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 col-span-1 lg:col-span-2 p-6">
+        <div class="overflow-x-auto">
+            <table id="tabelKamar" class="min-w-full divide-y divide-slate-100">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Unit Kamar</th>
+                        <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Harga</th>
+                        <th class="py-4 px-6 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status Hunian</th>
+                        <th class="py-4 px-6 text-center text-xs font-bold text-slate-500 uppercase tracking-wider">Status Unit</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white">
+                    {% for k in kamar %}
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-4 px-6">
+                            <div class="flex items-center gap-3">
+                                <img src="{{ url_for('static', filename='kamar-kos.jpg') }}" 
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=200&q=80';"
+                                     alt="Kamar {{ k.nomor_kamar }}" 
+                                     class="w-12 h-12 rounded-xl object-cover border border-slate-200 shadow-sm">
+                                <div>
+                                    <p class="font-bold text-slate-800">Kamar {{ k.nomor_kamar }}</p>
+                                    <p class="text-xs text-slate-400 font-medium">Tipe Standar</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-4 px-6 text-slate-600 font-medium">Rp {{ "{:,.0f}".format(k.harga).replace(',', '.') }}</td>
+                        <td class="py-4 px-6">
+                            {% if k.status == 'Kosong' %}
+                                <span class="bg-emerald-50 border border-emerald-200 text-emerald-600 text-xs px-3 py-1.5 rounded-full font-bold shadow-sm"><i class="fas fa-check mr-1"></i> Kosong</span>
+                            {% else %}
+                                <span class="bg-rose-50 border border-rose-200 text-rose-600 text-xs px-3 py-1.5 rounded-full font-bold shadow-sm"><i class="fas fa-lock mr-1"></i> Terisi</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-4 px-6 text-center">
+                            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg">Aktif</span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="py-10 text-center text-slate-400 font-medium"><i class="fas fa-inbox text-3xl mb-2 block"></i> Data kosong</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script>
+    $(document).ready(function () {
+        if ($('#tabelKamar tbody tr').length > 0 && !$('#tabelKamar tbody tr td').attr('colspan')) {
+            $('#tabelKamar').DataTable({
+                pageLength: 5,
+                lengthMenu: [5, 10, 25, 50],
+                ordering: false,
+                language: {
+                    search: "Cari Kamar:",
+                    lengthMenu: "Tampilkan _MENU_ data",
+                    info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ kamar",
+                    infoEmpty: "Tidak ada data kamar",
+                    infoFiltered: "(disaring dari _MAX_ total kamar)",
+                    paginate: {
+                        first: "Awal",
+                        last: "Akhir",
+                        next: "Berikutnya",
+                        previous: "Sebelumnya"
+                    },
+                    zeroRecords: "Tidak ditemukan kamar yang cocok"
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

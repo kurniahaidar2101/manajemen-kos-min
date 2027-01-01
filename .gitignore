@@ -1,0 +1,7 @@
+# Mengabaikan virtual environment & cache python
+venv/
+__pycache__/
+
+# Mengabaikan folder default bawaan sistem operasi
+.DS_Store
+Thumbs.db

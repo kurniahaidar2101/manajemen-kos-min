@@ -1,0 +1,107 @@
+﻿{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-slate-800">Kelola Tagihan Sewa</h2>
+    <p class="text-slate-500 text-sm">Buat tagihan bulanan, periksa bukti transfer, dan cetak kuitansi lunas.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-1">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 sticky top-24">
+            <h3 class="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2">
+                <span class="bg-indigo-100 text-indigo-600 p-2 rounded-lg text-sm"><i class="fas fa-file-invoice-dollar"></i></span> Buat Tagihan Baru
+            </h3>
+            
+            {% if penghuni %}
+            <form action="{{ url_for('buat_tagihan') }}" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Pilih Penghuni</label>
+                    <select name="penghuni_id" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-medium text-slate-700">
+                        <option value="" disabled selected>-- Pilih Penghuni Kos --</option>
+                        {% for p in penghuni %}
+                            <option value="{{ p.id }}">{{ p.nama }} (Kamar {{ p.kamar.nomor_kamar }} - Rp {{ "{:,.0f}".format(p.kamar.harga).replace(',', '.') }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Untuk Bulan / Periode</label>
+                    <input type="text" name="bulan" required placeholder="Contoh: Januari 2027" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-md transition-all">
+                    <i class="fas fa-paper-plane mr-1"></i> Terbitkan Tagihan
+                </button>
+            </form>
+            {% else %}
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-xs">
+                <i class="fas fa-exclamation-triangle mb-1 text-base block"></i>
+                Belum ada penghuni kos.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="lg:col-span-2">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div class="p-6 border-b border-slate-100">
+                <h3 class="font-bold text-lg text-slate-800">Daftar Tagihan Penghuni</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase border-b border-slate-100">
+                            <th class="p-4">Penghuni & Kamar</th>
+                            <th class="p-4">Periode</th>
+                            <th class="p-4">Nominal</th>
+                            <th class="p-4">Status & Bukti</th>
+                            <th class="p-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        {% for t in tagihan %}
+                        <tr class="hover:bg-slate-50/50">
+                            <td class="p-4">
+                                <p class="font-bold text-slate-800">{{ t.penghuni.nama }}</p>
+                                <span class="text-xs font-bold text-indigo-600">Kamar {{ t.penghuni.kamar.nomor_kamar }}</span>
+                            </td>
+                            <td class="p-4 text-slate-600">{{ t.bulan }}</td>
+                            <td class="p-4 font-bold text-slate-800">Rp {{ "{:,.0f}".format(t.nominal).replace(',', '.') }}</td>
+                            <td class="p-4">
+                                {% if t.status == 'Lunas' %}
+                                    <span class="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full text-xs font-bold">Lunas</span>
+                                {% elif t.status == 'Menunggu Konfirmasi' %}
+                                    <span class="bg-amber-50 text-amber-600 px-3 py-1 rounded-full text-xs font-bold">Menunggu Konfirmasi</span>
+                                {% else %}
+                                    <span class="bg-rose-50 text-rose-600 px-3 py-1 rounded-full text-xs font-bold">Belum Bayar</span>
+                                {% endif %}
+
+                                {% if t.bukti_bayar %}
+                                <div class="mt-1.5">
+                                    <a href="{{ url_for('static', filename='bukti_bayar/' + t.bukti_bayar) }}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline">
+                                        <i class="fas fa-image"></i> Lihat Bukti Transfer
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 text-center">
+                                {% if t.status != 'Lunas' %}
+                                    <form action="{{ url_for('konfirmasi_tagihan', id=t.id) }}" method="POST">
+                                        <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs shadow-sm transition-all">
+                                            <i class="fas fa-check mr-1"></i> Konfirmasi Lunas
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <a href="{{ url_for('kuitansi_tagihan', id=t.id) }}" target="_blank" class="inline-block bg-slate-800 hover:bg-slate-900 text-white font-bold px-3.5 py-1.5 rounded-lg text-xs">
+                                        <i class="fas fa-print mr-1"></i> Kuitansi
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

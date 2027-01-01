@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- TAMPILAN MAHASISWA / CALON PENGHUNI -->
+{% if session.get('role') == 'mahasiswa' %}
+<div class="max-w-5xl mx-auto">
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-8 text-white shadow-lg mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-3xl font-black mb-1">Halo, {{ session.get('nama') }}! 👋</h2>
+            <p class="text-indigo-100 font-medium">Kelola pesanan kamar, upload bukti bayar, dan info kos di sini.</p>
+        </div>
+        {% if p and info_bayar %}
+        <a href="https://wa.me/{{ info_bayar.wa_owner }}?text=Halo%20Kak%20Nia%2C%20saya%20{{ session.get('nama') }}%20(Kamar%20{{ p.kamar.nomor_kamar }})%20ingin%20bertanya%20terkait%20sewa%20kos." 
+           target="_blank" 
+           class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-3 rounded-xl text-sm shadow-lg flex items-center gap-2 self-start md:self-auto transition-all">
+            <i class="fab fa-whatsapp text-xl"></i> Chat Owner via WA
+        </a>
+        {% endif %}
+    </div>
+
+    {% if p and wa_link %}
+    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+        <div class="text-xs text-emerald-900 font-medium">
+            <strong class="font-bold">Konfirmasi ke Admin via WhatsApp:</strong> Kirim rincian pendaftaran, kamar, dan periode sewa Anda langsung ke admin.
+        </div>
+        <a href="{{ wa_link }}" target="_blank" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition-all shrink-0">
+            <i class="fab fa-whatsapp text-sm"></i> Kirim Pesan ke Admin
+        </a>
+    </div>
+    {% endif %}
+
+    {% if p %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- Kartu Kamar & Tombol Batal -->
+        <div class="col-span-1 bg-white rounded-2xl shadow-sm border border-slate-100 p-6 text-center flex flex-col justify-between">
+            <div>
+                <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-full mx-auto flex items-center justify-center text-2xl mb-3"><i class="fas fa-bed"></i></div>
+                <p class="text-slate-400 text-xs font-bold uppercase tracking-wider">Kamar Pilihan Anda</p>
+                <p class="text-4xl font-black text-slate-800 mb-2">{{ p.kamar.nomor_kamar }}</p>
+                <span class="inline-block bg-indigo-50 text-indigo-600 border border-indigo-100 text-xs font-bold px-3 py-1 rounded-full mb-4">
+                    Rp {{ "{:,.0f}".format(p.kamar.harga).replace(',', '.') }} / bulan
+                </span>
+            </div>
+
+            {% if bisa_batal %}
+            <div class="pt-4 border-t border-slate-100">
+                <button type="button" onclick="document.getElementById('modal-batal').classList.remove('hidden')" class="w-full bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 font-bold py-2.5 px-4 rounded-xl text-xs transition-all">
+                    <i class="fas fa-times-circle mr-1"></i> Batalkan Pesanan
+                </button>
+                <p class="text-[11px] text-slate-400 mt-2">Bisa dibatalkan sebelum pembayaran lunas.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Kartu Tagihan & Rekening Transfer -->
+        <div class="col-span-1 md:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+            <h3 class="text-lg font-bold border-b pb-3 mb-4"><i class="fas fa-receipt text-indigo-500 mr-2"></i> Tagihan Sewa Anda</h3>
+
+            {% if info_bayar %}
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-[11px] font-bold uppercase text-indigo-500 tracking-wider"><i class="fas fa-university mr-1"></i> Rekening Transfer Pembayaran</p>
+                    <p class="font-black text-slate-800 text-base">{{ info_bayar.bank }} : {{ info_bayar.no_rek }}</p>
+                    <p class="text-xs text-slate-600">a.n. <strong>{{ info_bayar.atas_nama }}</strong> • {{ info_bayar.ewallet }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="space-y-4">
+                {% for t in tagihan %}
+                <div class="p-4 rounded-xl border {% if t.status == 'Lunas' %}bg-emerald-50 border-emerald-100{% elif t.status == 'Menunggu Konfirmasi' %}bg-amber-50 border-amber-100{% else %}bg-rose-50 border-rose-100{% endif %}">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                        <div>
+                            <p class="font-bold text-slate-800">{{ t.bulan }}</p>
+                            <p class="text-lg font-black text-slate-700">Rp {{ "{:,.0f}".format(t.nominal).replace(',', '.') }}</p>
+                            {% if t.status == 'Belum Bayar' and t.batas_waktu %}
+                                <p class="text-[11px] text-rose-600 font-semibold mt-0.5"><i class="fas fa-clock mr-1"></i> Batas bayar s/d: {{ t.batas_waktu }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% if t.status == 'Lunas' %}
+                                <span class="px-3 py-1.5 rounded-lg font-bold text-xs bg-emerald-100 text-emerald-700"><i class="fas fa-check-circle mr-1"></i> Lunas</span>
+                                <a href="{{ url_for('kuitansi_tagihan', id=t.id) }}" target="_blank" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-lg text-xs font-bold">
+                                    <i class="fas fa-print mr-1"></i> Cetak Kuitansi
+                                </a>
+                            {% elif t.status == 'Menunggu Konfirmasi' %}
+                                <span class="px-3 py-1.5 rounded-lg font-bold text-xs bg-amber-100 text-amber-700"><i class="fas fa-hourglass-half mr-1"></i> Menunggu Konfirmasi</span>
+                                {% if t.bukti_bayar %}
+                                <a href="{{ url_for('static', filename='bukti_bayar/' + t.bukti_bayar) }}" target="_blank" class="text-xs font-bold text-indigo-600 underline">Lihat Bukti</a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if t.status == 'Belum Bayar' %}
+                    <form action="{{ url_for('bayar_tagihan', id=t.id) }}" method="POST" enctype="multipart/form-data" class="mt-3 pt-3 border-t border-rose-200/60 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <input type="file" name="bukti" accept="image/*" required class="text-xs text-slate-600 bg-white border border-rose-200 rounded-lg p-1.5 flex-1">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm">
+                            <i class="fas fa-upload mr-1"></i> Upload Bukti & Bayar
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POP-UP ALASAN PEMBATALAN ALA SHOPEE -->
+    {% if bisa_batal %}
+    <div id="modal-batal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-100">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-black text-slate-800"><i class="fas fa-exclamation-circle text-rose-500 mr-2"></i> Batalkan Sewa?</h3>
+                <button type="button" onclick="document.getElementById('modal-batal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="text-sm text-slate-500 mb-5">Pilih alasan pembatalan pesanan <strong>Kamar {{ p.kamar.nomor_kamar }}</strong>. Setelah dibatalkan, kamar akan tersedia kembali untuk orang lain.</p>
+            
+            <form action="{{ url_for('batal_sewa') }}" method="POST" class="space-y-3">
+                <label class="flex items-center gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="alasan" value="Ingin ganti pilih kamar lain" required class="text-rose-500 focus:ring-rose-500">
+                    <span class="text-sm font-medium text-slate-700">Ingin ganti pilih kamar lain</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="alasan" value="Tidak jadi ngekos / berubah pikiran" class="text-rose-500 focus:ring-rose-500">
+                    <span class="text-sm font-medium text-slate-700">Tidak jadi ngekos / berubah pikiran</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="alasan" value="Salah memasukkan data pendaftaran" class="text-rose-500 focus:ring-rose-500">
+                    <span class="text-sm font-medium text-slate-700">Salah memasukkan data pendaftaran</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
+                    <input type="radio" name="alasan" value="Lainnya" class="text-rose-500 focus:ring-rose-500">
+                    <span class="text-sm font-medium text-slate-700">Alasan lainnya</span>
+                </label>
+
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="document.getElementById('modal-batal').classList.add('hidden')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl text-sm transition-all">
+                        Kembali
+                    </button>
+                    <button type="submit" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl text-sm shadow-lg shadow-rose-200 transition-all">
+                        Ya, Batalkan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    {% else %}
+        <div class="bg-amber-50 border border-amber-200 p-8 rounded-2xl text-center mb-8">
+            <p class="font-bold text-amber-800 mb-2">Kamu belum menyewa kamar.</p>
+            <p class="text-sm text-amber-700 mb-5">Silakan pilih kamar yang tersedia di katalog untuk mengajukan sewa.</p>
+            <a href="{{ url_for('katalog') }}" class="inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition-all">
+                <i class="fas fa-bed mr-2"></i> Pilih Kamar di Katalog
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- Info Kos Section -->
+    <h3 class="text-xl font-bold text-slate-800 mb-4"><i class="fas fa-bullhorn text-purple-500 mr-2"></i> Informasi Kos</h3>
+    <div class="space-y-4">
+        {% for info in infos %}
+        {% if '[Info Sistem]' not in info.judul %}
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+            <h4 class="font-bold text-lg text-indigo-700">{{ info.judul }}</h4>
+            <p class="text-xs text-slate-400 mb-2">{{ info.tanggal_id or info.tanggal }}</p>
+            <p class="text-slate-600">{{ info.konten }}</p>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+</div>
+
+<!-- TAMPILAN SUPER ADMIN & STAF -->
+{% else %}
+<div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+        <h2 class="text-3xl font-bold text-slate-800">Dashboard Manajemen</h2>
+        <p class="text-slate-500">Ringkasan Kos Nia House</p>
+    </div>
+    
+    {% if session.get('role') == 'super_admin' %}
+    <div class="bg-gradient-to-r from-emerald-500 to-teal-500 p-4 rounded-2xl text-white flex items-center gap-4">
+        <div class="bg-white/20 p-3 rounded-xl"><i class="fas fa-money-bill-wave text-2xl"></i></div>
+        <div>
+            <p class="text-emerald-100 text-xs font-bold uppercase tracking-wider mb-1">Estimasi Pendapatan / Bulan</p>
+            <h3 class="text-2xl font-black">Rp {{ "{:,.0f}".format(estimasi_pendapatan).replace(',', '.') }}</h3>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if notifikasi_baru %}
+<div class="bg-amber-50 border border-amber-200 rounded-2xl p-5 mb-8 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div class="flex items-center gap-2 text-amber-800 font-bold">
+            <i class="fas fa-bell text-amber-500"></i>
+            <span>Notifikasi Penghuni Baru ({{ notifikasi_baru|length }})</span>
+        </div>
+        <form action="{{ url_for('baca_semua_notifikasi') }}" method="POST">
+            <button type="submit" class="text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg transition-colors">
+                Tandai Sudah Dibaca
+            </button>
+        </form>
+    </div>
+    <div class="space-y-2">
+        {% for n in notifikasi_baru %}
+        <div class="bg-white/80 border border-amber-100 rounded-xl px-4 py-2.5 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+            <div>
+                <strong class="text-slate-900">{{ n.judul }}</strong> — <span>{{ n.pesan }}</span>
+            </div>
+            <span class="text-[11px] text-slate-400 font-medium shrink-0">{{ n.waktu }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-indigo-500"><p class="text-slate-400 font-bold uppercase">Total Kamar</p><h3 class="text-3xl font-black">{{ total_kamar }}</h3></div>
+    <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-rose-500"><p class="text-slate-400 font-bold uppercase">Kamar Terisi</p><h3 class="text-3xl font-black">{{ kamar_terisi }}</h3></div>
+    <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-emerald-500"><p class="text-slate-400 font-bold uppercase">Kamar Kosong</p><h3 class="text-3xl font-black">{{ kamar_kosong }}</h3></div>
+</div>
+
+<!-- RINGKASAN UANG MASUK, PENGELUARAN KERUSAKAN & SALDO BERSIH -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+    <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-emerald-500">
+        <p class="text-slate-400 text-xs font-bold uppercase">Uang Masuk (Lunas)</p>
+        <h3 class="text-2xl font-black text-emerald-600 mt-1">Rp {{ "{:,.0f}".format(uang_masuk or 0).replace(',', '.') }}</h3>
+        <p class="text-[11px] text-slate-400 mt-1">Total tagihan berstatus Lunas</p>
+    </div>
+    <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-rose-500">
+        <p class="text-slate-400 text-xs font-bold uppercase">Pengeluaran Kerusakan</p>
+        <h3 class="text-2xl font-black text-rose-600 mt-1">Rp {{ "{:,.0f}".format(pengeluaran_kerusakan or 0).replace(',', '.') }}</h3>
+        <p class="text-[11px] text-slate-400 mt-1">Biaya perbaikan & pemeliharaan kos</p>
+    </div>
+    <div class="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-indigo-500 flex items-center justify-between gap-3">
+        <div>
+            <p class="text-slate-400 text-xs font-bold uppercase">Saldo Bersih</p>
+            <h3 class="text-2xl font-black {% if (saldo_bersih or 0) >= 0 %}text-slate-800{% else %}text-rose-600{% endif %} mt-1">
+                Rp {{ "{:,.0f}".format(saldo_bersih or 0).replace(',', '.') }}
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-1">Uang masuk - pengeluaran</p>
+        </div>
+        <a href="{{ url_for('kelola_keuangan') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow transition-all shrink-0">
+            <i class="fas fa-tools mr-1"></i> Catat Biaya
+        </a>
+    </div>
+</div>
+
+{% if log_batal %}
+<div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-6 mb-8">
+    <h3 class="font-bold text-rose-800 text-base mb-3"><i class="fas fa-history mr-2"></i> Aktivitas Pembatalan Pesanan Terbaru</h3>
+    <div class="space-y-2.5">
+        {% for log in log_batal %}
+        <div class="bg-white p-3.5 rounded-xl border border-rose-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
+            <div>
+                <p class="font-bold text-sm text-slate-800">{{ log.judul.replace('[Info Sistem] ', '') }}</p>
+                <p class="text-xs text-slate-600">{{ log.konten }}</p>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">{{ log.tanggal }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-8 grid grid-cols-1 md:grid-cols-12">
+    <div class="md:col-span-5 relative min-h-[220px]">
+        <img src="{{ url_for('static', filename='kos-nia.jpg') }}" 
+             onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80';"
+             alt="Foto Bangunan Nia House" 
+             class="w-full h-full object-cover">
+        <span class="absolute top-3 left-3 bg-indigo-600/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
+            <i class="fas fa-home mr-1"></i> Nia House Residence
+        </span>
+    </div>
+    <div class="md:col-span-7 p-6 md:p-8 flex flex-col justify-center">
+        <div class="flex items-center gap-2 mb-2">
+            <span class="bg-emerald-50 text-emerald-600 text-xs font-bold px-3 py-1 rounded-full">● Operasional Aktif</span>
+            <span class="bg-purple-50 text-purple-600 text-xs font-bold px-3 py-1 rounded-full">Smart Boarding</span>
+        </div>
+        <h3 class="text-2xl font-black text-slate-800 mb-2">Nia House - Hunian Eksklusif & Nyaman</h3>
+        <p class="text-slate-500 text-sm leading-relaxed mb-5">
+            Sistem pengelolaan kos modern dengan fasilitas kamar lengkap, lingkungan bersih, akses strategis dekat kampus, serta pemantauan tagihan dan keluhan secara digital.
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100 text-xs font-bold text-slate-600">
+            <div class="flex items-center gap-2"><i class="fas fa-wifi text-indigo-500 text-sm"></i> Free Wi-Fi Cepat</div>
+            <div class="flex items-center gap-2"><i class="fas fa-shield-alt text-emerald-500 text-sm"></i> Keamanan 24 Jam</div>
+            <div class="flex items-center gap-2"><i class="fas fa-motorcycle text-purple-500 text-sm"></i> Parkir Luas & Aman</div>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+    <h3 class="font-bold text-lg mb-4"><i class="fas fa-bullhorn text-purple-500"></i> Buat Pengumuman Kos</h3>
+    <form action="{{ url_for('tambah_info') }}" method="POST" class="space-y-3">
+        <input type="text" name="judul" required placeholder="Judul Pengumuman" class="w-full p-3 border rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-purple-500">
+        <textarea name="konten" required placeholder="Isi pengumuman..." class="w-full p-3 border rounded-xl bg-slate-50 outline-none focus:ring-2 focus:ring-purple-500"></textarea>
+        <button type="submit" class="bg-purple-600 text-white font-bold px-6 py-2 rounded-xl">Sebarkan Pengumuman</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

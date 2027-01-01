@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-800">
+            <i class="fas fa-coins text-emerald-500 mr-2"></i> Keuangan & Pemeliharaan Kos
+        </h2>
+        <p class="text-slate-500 text-sm mt-1">
+            Pantau estimasi pendapatan per bulan, uang masuk lunas, dan pengeluaran perbaikan kerusakan kos.
+        </p>
+    </div>
+    <a href="{{ url_for('index') }}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm self-start md:self-auto">
+        <i class="fas fa-arrow-left mr-1"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-bold text-slate-400 uppercase">Estimasi / Bulan</p>
+        <h3 class="text-2xl font-black text-indigo-600 mt-1">
+            Rp {{ "{:,.0f}".format(estimasi_pendapatan).replace(',', '.') }}
+        </h3>
+        <p class="text-[11px] text-slate-400 mt-1">Dari kamar terisi aktif</p>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-bold text-slate-400 uppercase">Uang Masuk (Lunas)</p>
+        <h3 class="text-2xl font-black text-emerald-600 mt-1">
+            Rp {{ "{:,.0f}".format(uang_masuk).replace(',', '.') }}
+        </h3>
+        <p class="text-[11px] text-slate-400 mt-1">Pembayaran tagihan lunas</p>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-bold text-slate-400 uppercase">Pengeluaran Kerusakan</p>
+        <h3 class="text-2xl font-black text-rose-600 mt-1">
+            Rp {{ "{:,.0f}".format(pengeluaran_kerusakan).replace(',', '.') }}
+        </h3>
+        <p class="text-[11px] text-slate-400 mt-1">Biaya perbaikan & pemeliharaan</p>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-bold text-slate-400 uppercase">Saldo Bersih</p>
+        <h3 class="text-2xl font-black {% if saldo_bersih >= 0 %}text-slate-800{% else %}text-rose-600{% endif %} mt-1">
+            Rp {{ "{:,.0f}".format(saldo_bersih).replace(',', '.') }}
+        </h3>
+        <p class="text-[11px] text-slate-400 mt-1">Uang masuk - pengeluaran</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 col-span-1 h-fit">
+        <h3 class="text-lg font-bold text-slate-700 mb-4 border-b border-slate-100 pb-3">
+            <i class="fas fa-tools text-rose-500 mr-1"></i> Catat Pengeluaran Kerusakan
+        </h3>
+        <form action="{{ url_for('kelola_keuangan') }}" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-1.5">Keperluan / Jenis Kerusakan</label>
+                <input type="text" name="judul" required placeholder="Contoh: Perbaikan AC Kamar B01" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+            </div>
+
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-1.5">Kategori</label>
+                <select name="kategori" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium text-slate-700">
+                    <option value="Kerusakan Kos" selected>Kerusakan Kos</option>
+                    <option value="Listrik & Air">Listrik & Air</option>
+                    <option value="Perlengkapan Kamar">Perlengkapan Kamar</option>
+                    <option value="Kebersihan & Perawatan">Kebersihan & Perawatan</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-1.5">Nominal Biaya (Rp)</label>
+                <input type="number" name="nominal" min="1" required placeholder="150000" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+            </div>
+
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-1.5">Tanggal</label>
+                <input type="date" name="tanggal" value="{{ tanggal_hari_ini }}" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+            </div>
+
+            <div>
+                <label class="block text-slate-600 text-sm font-semibold mb-1.5">Catatan (Opsional)</label>
+                <textarea name="keterangan" rows="2" placeholder="Detail teknisi atau bagian yang diperbaiki..." class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none text-sm"></textarea>
+            </div>
+
+            <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold py-3 rounded-xl shadow-md hover:-translate-y-0.5 transition-all">
+                <i class="fas fa-save mr-1"></i> Simpan Pengeluaran
+            </button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 col-span-1 lg:col-span-2 overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-800">Riwayat Pengeluaran & Pemeliharaan</h3>
+            <span class="text-xs font-bold bg-rose-50 text-rose-600 px-3 py-1 rounded-full">
+                {{ daftar_pengeluaran|length }} Catatan
+            </span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-100">
+                <thead class="bg-slate-50">
+                    <tr>
+                        <th class="py-3.5 px-5 text-left text-xs font-bold text-slate-500 uppercase">Tanggal</th>
+                        <th class="py-3.5 px-5 text-left text-xs font-bold text-slate-500 uppercase">Keperluan</th>
+                        <th class="py-3.5 px-5 text-left text-xs font-bold text-slate-500 uppercase">Kategori</th>
+                        <th class="py-3.5 px-5 text-right text-xs font-bold text-slate-500 uppercase">Nominal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white text-sm">
+                    {% for item in daftar_pengeluaran %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-4 px-5 text-xs font-semibold text-slate-600 whitespace-nowrap">{{ item.tanggal_id }}</td>
+                        <td class="py-4 px-5">
+                            <p class="font-bold text-slate-800">{{ item.judul }}</p>
+                            <p class="text-xs text-slate-400">{{ item.keterangan }}</p>
+                        </td>
+                        <td class="py-4 px-5">
+                            <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">{{ item.kategori }}</span>
+                        </td>
+                        <td class="py-4 px-5 text-right font-black text-rose-600 whitespace-nowrap">
+                            - Rp {{ "{:,.0f}".format(item.nominal).replace(',', '.') }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="py-10 text-center text-slate-400 font-medium">
+                            Belum ada catatan pengeluaran kerusakan kos.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

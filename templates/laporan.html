@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    @media print {
+        nav, .no-print {
+            display: none !important;
+        }
+        body {
+            background: #ffffff !important;
+        }
+        .print-area {
+            box-shadow: none !important;
+            border: none !important;
+            padding: 0 !important;
+        }
+    }
+</style>
+
+<div class="max-w-6xl mx-auto">
+    <div class="no-print mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h2 class="text-2xl md:text-3xl font-bold text-slate-800">
+                <i class="fas fa-file-alt text-indigo-600 mr-2"></i> Laporan Penyewaan & Keuangan
+            </h2>
+            <p class="text-slate-500 text-sm mt-1">
+                Rekap lengkap data penghuni, periode sewa, transaksi pembayaran, dan pengeluaran pemeliharaan Nia House.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ url_for('export_laporan_csv') }}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition-all flex items-center gap-2">
+                <i class="fas fa-file-excel"></i> Download CSV (Excel)
+            </a>
+            <button type="button" onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs shadow transition-all flex items-center gap-2">
+                <i class="fas fa-print"></i> Cetak / Simpan PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="print-area bg-white rounded-3xl shadow-sm border border-slate-100 p-6 sm:p-10 space-y-8">
+        <div class="border-b border-slate-200 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Laporan Resmi Sistem Manajemen Kos</span>
+                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Nia House Residence</h1>
+                <p class="text-xs text-slate-500 mt-1">Dicetak oleh: <strong>{{ session.get('nama') }}</strong> • Tanggal Cetak: <strong>{{ tanggal_cetak }}</strong></p>
+            </div>
+            <div class="text-left sm:text-right text-xs text-slate-600 space-y-1">
+                <p>Total Kamar: <strong>{{ total_kamar }} Unit</strong></p>
+                <p>Terisi: <strong class="text-rose-600">{{ kamar_terisi }} Unit</strong> | Kosong: <strong class="text-emerald-600">{{ kamar_kosong }} Unit</strong></p>
+            </div>
+        </div>
+
+        <div>
+            <h3 class="text-sm font-black uppercase tracking-wider text-slate-700 mb-3">1. Ringkasan Keuangan</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold uppercase text-slate-400">Estimasi / Bulan</p>
+                    <p class="text-lg font-black text-indigo-600 mt-1">Rp {{ "{:,.0f}".format(estimasi_pendapatan).replace(',', '.') }}</p>
+                </div>
+                <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold uppercase text-emerald-700">Uang Masuk (Lunas)</p>
+                    <p class="text-lg font-black text-emerald-700 mt-1">Rp {{ "{:,.0f}".format(uang_masuk).replace(',', '.') }}</p>
+                </div>
+                <div class="bg-rose-50/60 border border-rose-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold uppercase text-rose-700">Pengeluaran Kerusakan</p>
+                    <p class="text-lg font-black text-rose-700 mt-1">Rp {{ "{:,.0f}".format(pengeluaran_kerusakan).replace(',', '.') }}</p>
+                </div>
+                <div class="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4">
+                    <p class="text-[11px] font-bold uppercase text-indigo-700">Saldo Bersih</p>
+                    <p class="text-lg font-black text-slate-900 mt-1">Rp {{ "{:,.0f}".format(saldo_bersih).replace(',', '.') }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <h3 class="text-sm font-black uppercase tracking-wider text-slate-700 mb-3">2. Laporan Penghuni & Periode Sewa</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">No</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Kamar</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Nama Penghuni</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">No. HP / WA</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Registrasi Awal</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Durasi</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Sampai Bulan</th>
+                            <th class="py-3 px-4 text-right font-bold text-slate-600">Tarif / Bulan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        {% for item in rekap_penghuni %}
+                        <tr>
+                            <td class="py-3 px-4 text-slate-500">{{ loop.index }}</td>
+                            <td class="py-3 px-4 font-bold text-indigo-700">{{ item.nomor_kamar }}</td>
+                            <td class="py-3 px-4 font-bold text-slate-800">{{ item.nama }}</td>
+                            <td class="py-3 px-4 text-slate-600">{{ item.no_hp }}</td>
+                            <td class="py-3 px-4 text-slate-700">{{ item.mulai_tanggal }}</td>
+                            <td class="py-3 px-4 text-slate-700">{{ item.durasi_bulan }} Bulan</td>
+                            <td class="py-3 px-4 font-semibold text-purple-700">{{ item.sampai_bulan }}</td>
+                            <td class="py-3 px-4 text-right font-bold text-slate-800">Rp {{ "{:,.0f}".format(item.harga_kamar).replace(',', '.') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada data penghuni</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div>
+            <h3 class="text-sm font-black uppercase tracking-wider text-slate-700 mb-3">3. Laporan Transaksi Tagihan</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">No</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Nama Penghuni</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Kamar</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Periode Tagihan</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Status</th>
+                            <th class="py-3 px-4 text-right font-bold text-slate-600">Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        {% for t in daftar_tagihan %}
+                        <tr>
+                            <td class="py-3 px-4 text-slate-500">{{ loop.index }}</td>
+                            <td class="py-3 px-4 font-bold text-slate-800">{{ t.penghuni.nama if t.penghuni else '-' }}</td>
+                            <td class="py-3 px-4 font-semibold text-indigo-700">{{ t.penghuni.kamar.nomor_kamar if (t.penghuni and t.penghuni.kamar) else '-' }}</td>
+                            <td class="py-3 px-4 text-slate-700">{{ t.bulan }}</td>
+                            <td class="py-3 px-4">
+                                {% if t.status == 'Lunas' %}
+                                    <span class="bg-emerald-50 text-emerald-700 font-bold px-2.5 py-1 rounded-md">Lunas</span>
+                                {% elif t.status == 'Menunggu Konfirmasi' %}
+                                    <span class="bg-amber-50 text-amber-700 font-bold px-2.5 py-1 rounded-md">Menunggu Konfirmasi</span>
+                                {% else %}
+                                    <span class="bg-rose-50 text-rose-700 font-bold px-2.5 py-1 rounded-md">Belum Bayar</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-3 px-4 text-right font-bold text-slate-800">Rp {{ "{:,.0f}".format(t.nominal).replace(',', '.') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada transaksi tagihan</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div>
+            <h3 class="text-sm font-black uppercase tracking-wider text-slate-700 mb-3">4. Laporan Pengeluaran Kerusakan & Pemeliharaan</h3>
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                <table class="min-w-full divide-y divide-slate-200 text-xs">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">No</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Tanggal</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Keperluan / Kerusakan</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Kategori</th>
+                            <th class="py-3 px-4 text-left font-bold text-slate-600">Catatan</th>
+                            <th class="py-3 px-4 text-right font-bold text-slate-600">Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        {% for x in daftar_pengeluaran %}
+                        <tr>
+                            <td class="py-3 px-4 text-slate-500">{{ loop.index }}</td>
+                            <td class="py-3 px-4 text-slate-700 whitespace-nowrap">{{ x.tanggal_id }}</td>
+                            <td class="py-3 px-4 font-bold text-slate-800">{{ x.judul }}</td>
+                            <td class="py-3 px-4 text-slate-600">{{ x.kategori }}</td>
+                            <td class="py-3 px-4 text-slate-500">{{ x.keterangan }}</td>
+                            <td class="py-3 px-4 text-right font-bold text-rose-600 whitespace-nowrap">Rp {{ "{:,.0f}".format(x.nominal).replace(',', '.') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada catatan pengeluaran kerusakan</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

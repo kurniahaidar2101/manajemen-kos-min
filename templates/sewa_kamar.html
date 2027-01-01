@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konfirmasi Sewa Kamar {{ kamar.nomor_kamar }} - Nia House</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>body { font-family: 'Poppins', sans-serif; }</style>
+</head>
+<body class="bg-slate-50 flex items-center justify-center min-h-screen py-10 px-4">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div id="toast-container" class="fixed top-10 right-6 z-50 flex flex-col gap-3">
+                {% for category, message in messages %}
+                    <div class="p-4 rounded-xl shadow-xl text-white font-medium min-w-[250px] {% if category == 'success' %}bg-emerald-500{% else %}bg-rose-500{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="bg-white p-8 sm:p-10 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] w-full max-w-lg border border-slate-100">
+        <div class="mb-4">
+            <a href="{{ url_for('katalog') }}" class="text-xs font-bold text-indigo-600 hover:underline">
+                <i class="fas fa-arrow-left mr-1"></i> Kembali ke katalog kamar
+            </a>
+        </div>
+
+        <div class="mb-6">
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-800">Konfirmasi Sewa Kamar</h1>
+            <p class="text-slate-500 text-sm font-medium mt-1">Pilih durasi sewa dan periksa detail pesanan Anda</p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-6 space-y-3">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <span class="text-sm text-slate-500 font-medium">Nomor Kamar</span>
+                <span class="text-base font-black text-slate-800">{{ kamar.nomor_kamar }}</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <span class="text-sm text-slate-500 font-medium">Harga Sewa / Bulan</span>
+                <span class="text-base font-black text-indigo-600">Rp {{ "{:,}".format(kamar.harga).replace(',', '.') }}</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                <span class="text-sm text-slate-500 font-medium">Nama Penyewa</span>
+                <span class="text-sm font-bold text-slate-700">{{ session.get('nama') }}</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-sm text-slate-500 font-medium">Nomor HP / WA</span>
+                <span class="text-sm font-bold text-slate-700">{{ session.get('username') }}</span>
+            </div>
+        </div>
+
+        <form action="{{ url_for('sewa_kamar', kamar_id=kamar.id) }}" method="POST" class="space-y-4">
+            <div>
+                <label class="block text-slate-700 text-sm font-bold mb-2">Durasi Sewa (Bulan)</label>
+                <select name="durasi_bulan" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-slate-700">
+                    <option value="1" selected>1 Bulan</option>
+                    <option value="3">3 Bulan</option>
+                    <option value="6">6 Bulan</option>
+                    <option value="12">12 Bulan (1 Tahun)</option>
+                </select>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-800 font-medium leading-relaxed">
+                <i class="fas fa-clock mr-1.5"></i>
+                Setelah konfirmasi, tanggal registrasi awal dan periode akhir bulan sewa akan tercatat otomatis, dan pembayaran harus diselesaikan dalam <strong>24 jam</strong>.
+            </div>
+
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition-all">
+                Konfirmasi & Ajukan Sewa <i class="fas fa-check-circle ml-2"></i>
+            </button>
+        </form>
+    </div>
+
+</body>
+</html>
